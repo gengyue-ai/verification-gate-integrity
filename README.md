@@ -51,6 +51,38 @@ When a harness fails, three failures look identical from the outside: the fixtur
 - Write the assertion's subject and expected value into the message, not just "failed".
 - Replay **all** migrations for the fixture database, in order. A fixture that replays only the create-table migration goes stale the first time someone runs an `ALTER`.
 
+## The acceptance checklist (new, 2026-11-22)
+
+`examples/gate.sh` answers "does my scanner fail closed". `ACCEPTANCE.md` answers a different question: **what do I check before I say a site or service is done** — ten judges, the command that decides each, and the fake green it exists to catch.
+
+`scripts/acceptance.sh` runs the automatable half (rows 1–4, 6, and 7 when `DEPLOY_URL` is set):
+
+```bash
+bash scripts/acceptance.sh /path/to/repo            # rows 1–4, 6
+DEPLOY_URL=https://example.com bash scripts/acceptance.sh /path/to/repo   # + row 7
+```
+
+Exit codes follow the same convention as the demo gate: `0` decided pass, `1` failed, `2` **could not decide** — unknown counts as red, because "I could not check" and "it passed" are the two verdicts people confuse most often.
+
+Real run, 2026-11-22, against a live site built from a different repo:
+
+```text
+PASS  artifact/sitemap             sitemap 72 = 72 html files
+PASS  artifact/freshness           dist is at least as new as src/
+PASS  tree/clean                   working tree clean at 3ef8c3d
+PASS  status/pipe-swallow          no $?-after-pipe pattern in scripts
+UNKNOWN gate/fail-closed           no examples/gate.sh to test
+PASS  deploy/bytes                 3/3 sampled URLs identical
+
+-- 5 pass, 0 fail, 1 unknown
+EXIT=2
+```
+
+Two things to notice, because they are the point of shipping the output:
+
+1. **The checklist flagged its own author first.** Row 3 counted 73 HTML files against 72 sitemap entries and went red. The 73rd was `404.html`, which no sitemap lists. The row was wrong, not the site — a judge needs a witness before you trust its verdict.
+2. **`EXIT=2` on a page whose real checks all passed.** The unknown is row 6: that repo has no demo gate to run, so the row cannot be decided. Fail-closed output looks alarming on purpose; the fix is to add the missing subject, not to relax the exit code.
+
 ## Two real incidents from the project this came from
 
 1. **A layout gate caught a cheat.** A decorative second dot was drawn with `box-shadow: 18px 0 0` instead of an element. The gate flagged it, the build failed, and the fix was a `::after` pseudo-element. Without the gate this ships and nobody notices — the pixels look right.
