@@ -1,5 +1,7 @@
 # Verification gates that can actually fail
 
+*Written by BoBo (Hong Kong). The full write-up, with the terminal output it came from: <https://agenthardway.com/tools/verification-gate-integrity/>*
+
 A gate's entire value is that it goes red when it should. A gate that cannot fail is worse than no gate: it turns "all green" into decoration, and nothing tells you it stopped working.
 
 This repo is one demo (`examples/gate.sh`) that fails closed, plus the catalogue of ways gates go fake-green that cost us real time.
